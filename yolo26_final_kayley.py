@@ -201,7 +201,7 @@ def relabel_yolo_dataset(
 from pathlib import Path
 
 master_names = [
-    "scissors","forceps","bp_handle","dissector","scalpel","syringe"
+    "scissors", "locking_forceps", "bp_handle", "thumb_forceps"
 ]
 
 # Dataset 1 (18-class) mapping (yours)
@@ -210,34 +210,40 @@ map_ds1 = {
     "9 Metzenbaum Scissors": "scissors",
     "Curved Mayo Scissors": "scissors",
     "Dressing Scissors": "scissors",
-    "Allis Tissue Forceps": "forceps",
-    "8 Babcock Tissue Forceps": "forceps",
-    "Babcock Tissue Forceps": "forceps",
-    "Crile Artery Forceps": "forceps",
-    "Lahey Forceps": "forceps",
-    "Sponge Forceps": "forceps",
-    "8 Mayo Needle Holder": "forceps",
-    "Mayo Needle Holder": "forceps",
+
+    # Ratcheted/locking instruments -> locking_forceps
+    "Allis Tissue Forceps": "locking_forceps",
+    "8 Babcock Tissue Forceps": "locking_forceps",
+    "Babcock Tissue Forceps": "locking_forceps",
+    "Crile Artery Forceps": "locking_forceps",
+    "Lahey Forceps": "locking_forceps",
+    "Sponge Forceps": "locking_forceps",
+    "8 Mayo Needle Holder": "locking_forceps",
+    "Mayo Needle Holder": "locking_forceps",
+
     "No.3 BP Handle": "bp_handle",
     "No.4 BP Handle": "bp_handle",
-    "DeBakey Dissector": "dissector",
-    "Gillies Toothed Dissector": "dissector",
-    "8": None,
-    "9": None,
+
+    "DeBakey Dissector": "thumb_forceps",
+    "Gillies Toothed Dissector": "thumb_forceps",
+
+    # Roboflow dataset labeled bonney dissectors as 8 and 9
+    "8": "thumb_forceps",
+    "9": "thumb_forceps",
 }
 
 # Dataset 2 (8-class) mapping:
 # - We do NOT want to map "Overlapping" to a training class.
-# - Set it to None to HOLD OUT any image that contains that class label.
+#   Set it to None to HOLD OUT any image that contains that class label.
 map_ds2 = {
-    "Hemostat": "forceps",
+    "Hemostat": "locking_forceps",
     "Mayo": "scissors",
     "Overlapping": None,   # <-- holdout trigger (whole image excluded from training set)
-    "Scalpel": "scalpel",
+    "Scalpel": None,       # no scalpel class anymore -> drop
     "Stitch Scissors": "scissors",
     "episiotomy-scissors": "scissors",
-    "forceps": "forceps",
-    "syringe": "syringe",
+    "forceps": None,  # avoid conflating locking and thumb forceps
+    "syringe": None,        # no syringe class anymore -> drop
 }
 
 counts1 = relabel_yolo_dataset(
@@ -247,7 +253,7 @@ counts1 = relabel_yolo_dataset(
     src_name_to_master=map_ds1,
 )
 
-path1 = Path("d1-unifyclass")
+unified_path1 = Path("d1-unifyclass")
 counts2 = relabel_yolo_dataset(
     src_root=Path(path2),
     dst_root=Path("d2-unifyclass"),
@@ -255,9 +261,7 @@ counts2 = relabel_yolo_dataset(
     src_name_to_master=map_ds2,
     holdout_root=Path("d2-holdout-overlapping"),
 )
-path2 = Path("d2-unifyclass")
-
-
+unified_path2 = Path("d2-unifyclass")
 
 from pathlib import Path
 import shutil, yaml, random
@@ -445,11 +449,9 @@ DST = Path("d1d2_aug_train_only")
 
 CLASS_NAMES = [
     "scissors",
-    "forceps",
+    "locking_forceps",
     "bp_handle",
-    "dissector",
-    "scalpel",
-    "syringe",
+    "thumb_forceps",
 ]
 
 AUGS_PER_IMAGE = 2
@@ -696,7 +698,7 @@ final_model.train(
     data="d1d2_aug_train_only/data.yaml",
     epochs=50,
     project="runs/detect",
-    name="freeze23",
-    freeze = 23
+    name="freeze21_new_classes",
+    freeze = 21
 )
 

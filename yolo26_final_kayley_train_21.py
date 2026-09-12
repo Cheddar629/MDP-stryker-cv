@@ -67,13 +67,15 @@ os.environ["PATH"] = env_bin + ":" + os.environ.get("PATH", "")
 
 
 
-final_model = YOLO("yolo26s.pt")
+final_model = YOLO("yolo26m.pt")
 
 final_model.train(
     data="d1d2_aug_train_only/data.yaml",
-    epochs=50,
+    epochs=150,
     project="runs/detect",
-    name="freeze21",
+    name="freeze21_hyptune_m",
+    cfg = "runs/detect/tuning_results/tune_yolo26n_21_results_v2/best_hyperparameters.yaml",
+    patience = 10,
     freeze = 21 # max is 23
 )
 
