@@ -20,12 +20,125 @@ dataset2 = version.download("yolo26")
 path2 = dataset2.location
 
 
+# new, self-labeled dataset - Kayley+Francisco
+rf = Roboflow(api_key="WkFpt7wTr1fYgve68eNC")
+project = rf.workspace("kayleys-workspace").project("stryker-vision-pi-dataset")
+version = project.version(3)
+dataset3 = version.download("yolo26")
+path3 = dataset3.location
 
+# new, self-labeled dataset - Grace
+rf = Roboflow(api_key="WkFpt7wTr1fYgve68eNC")
+project = rf.workspace("graces-workspace-hpolh").project("stryker-pi-vision-pmm12")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset4 = version.download("yolo26")
+path4 = dataset4.location
+
+# https://universe.roboflow.com/st-lab/surgical-tools-yotlv
+# dataset from online 
+rf = Roboflow(api_key="WkFpt7wTr1fYgve68eNC")
+project = rf.workspace("st-lab").project("surgical-tools-yotlv")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(2)
+dataset5 = version.download("yolo26")
+path5 = dataset5.location
+
+# https://universe.roboflow.com/teamshera/final-year-development-project
+rf = Roboflow(api_key="WkFpt7wTr1fYgve68eNC")
+project = rf.workspace("teamshera").project("final-year-development-project")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset6 = version.download("yolo26")
+path6 = dataset6.location
+
+# https://universe.roboflow.com/surgical-instruments-ryzjp/surgical-tools-detect-vd0rn
+rf = Roboflow(api_key="WkFpt7wTr1fYgve68eNC")
+project = rf.workspace("surgical-instruments-ryzjp").project("surgical-tools-detect-vd0rn")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset7 = version.download("yolo26")
+path7 = dataset7.location
+
+# https://universe.roboflow.com/northeastern-university-ftufl/sgtd
+project = rf.workspace("northeastern-university-ftufl").project("sgtd")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset8 = version.download("yolo26")
+path8 = dataset8.location
+
+# https://universe.roboflow.com/mahmudul-hasan-ratul/surgical-tools-v1ozl
+
+project = rf.workspace("mahmudul-hasan-ratul").project("surgical-tools-v1ozl")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset9 = version.download("yolo26")
+path9 = dataset9.location
+
+# https://universe.roboflow.com/prakasit/22-class-new-rkhjk
+
+project = rf.workspace("prakasit").project("22-class-new-rkhjk")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest-1)
+version = project.version(latest-1)
+dataset10 = version.download("yolo26")
+path10 = dataset10.location
+
+# emma's labels
+# https://universe.roboflow.com/strykervisionmdp/strykervision
+
+project = rf.workspace("strykervisionmdp").project("strykervision")
+versions = project.get_version_information()
+latest = max(int(v["id"].split("/")[-1]) for v in versions)
+print("Using version", latest)
+version = project.version(latest)
+dataset11 = version.download("yolo26")
+path11 = dataset11.location
+
+from pathlib import Path
+
+
+# MODIFY IF THE PATH INDICES CHANGE
+# THESE ARE THE PATHS TO THE DATASETS THE TEAM WORKED ON
+self_annotated_datasets = [
+    path3, path4, path11
+]
+
+for root in map(Path, self_annotated_datasets):
+    for txt in root.rglob("labels/*.txt"):
+        out = []
+        for line in txt.read_text().splitlines():
+            p = line.split()
+            if not p:
+                continue
+            cls, coords = p[0], list(map(float, p[1:]))
+            if len(coords) == 4:            # already a box
+                out.append(line)
+                continue
+            xs, ys = coords[0::2], coords[1::2]
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            out.append(f"{cls} {(x0+x1)/2:.6f} {(y0+y1)/2:.6f} {x1-x0:.6f} {y1-y0:.6f}")
+        txt.write_text("\n".join(out) + "\n")
 
 
 from pathlib import Path
 import yaml, shutil
 from collections import Counter
+from typing import Optional
+
 
 def relabel_yolo_dataset(
     src_root: Path,               # folder containing data.yaml + train/valid/test
@@ -34,7 +147,7 @@ def relabel_yolo_dataset(
     src_name_to_master: dict,      # mapping: src class name -> master class name (or None to hold out)
     splits=("train", "valid", "test"),
     copy_images=True,             # True = copy images; False = symlink
-    holdout_root: Path | None = None,  # if provided, samples containing a None-mapped class are copied here
+    holdout_root: Optional[Path] = None,  # if provided, samples containing a None-mapped class are copied here
 ):
     """Relabel a YOLO-format dataset into a unified class taxonomy.
 
@@ -189,13 +302,10 @@ def relabel_yolo_dataset(
         yaml.safe_dump(out_yaml, f, sort_keys=False)
 
     print("Old boxes:", sum(counts_old.values()), " New boxes:", sum(counts_new.values()))
-    print("✅ Wrote:", dst_root / "data.yaml")
+    print("Wrote:", dst_root / "data.yaml")
     if holdout_root is not None:
         print("🧪 Holdout saved to:", holdout_root.resolve())
     return counts_new
-
-
-
 
 
 from pathlib import Path
@@ -246,49 +356,198 @@ map_ds2 = {
     "syringe": None,        # no syringe class anymore -> drop
 }
 
-counts1 = relabel_yolo_dataset(
-    src_root=Path(path1),
-    dst_root=Path("d1-unifyclass"),
-    master_names=master_names,
-    src_name_to_master=map_ds1,
-)
+# Dataset 3 - kayley+francisco annotations
+map_ds3 = {
+    "bp_handle": "bp_handle",
+    "locking_forceps": "locking_forceps",
+    "scissors": "scissors",
+    "thumb_forceps": "thumb_forceps",
+}
 
-unified_path1 = Path("d1-unifyclass")
-counts2 = relabel_yolo_dataset(
-    src_root=Path(path2),
-    dst_root=Path("d2-unifyclass"),
-    master_names=master_names,
-    src_name_to_master=map_ds2,
-    holdout_root=Path("d2-holdout-overlapping"),
-)
-unified_path2 = Path("d2-unifyclass")
+# Dataset 4 - grace annotations
+map_ds4 = {
+    "bp_handle": "bp_handle",
+    "locking_forceps": "locking_forceps",
+    "scissors": "scissors",
+    "thumb_forceps": "thumb_forceps",
+}
+
+# Dataset 5 (ST-Lab, 10 class) mapping:
+map_ds5 = {
+    "Babcock Tissue Forceps": "locking_forceps",
+    "BP Handle": "bp_handle",
+    "Curved Mayo Scissors": "scissors",
+    "Curved Needle holder": "locking_forceps",
+    "Dressing Scissors": "scissors",
+    "Mayo Metzenbum Scissors": "scissors",
+    "Mayo Needle Holder": "locking_forceps",
+    "Non-Toothed Dissector": "thumb_forceps",
+    "Right-Angled Needle Holder": "locking_forceps",
+    "Toothed Dissector": "thumb_forceps",
+}
+
+# Dataset 6 (team-shera, 8 class) mapping:
+map_ds6 = {
+    "Allis Tissue Forceps": "locking_forceps",
+    "Curved Artery Forceps": "locking_forceps",
+    "Curved Mayo Scissor": "scissors",
+    "Needle Holder": "locking_forceps",
+    "Scalpel": "bp_handle",
+    "Straight Artery Forceps": "locking_forceps",
+    "Straight Dissection Clamp": "thumb_forceps",
+    "Straight Mayo Scissor": "scissors",
+}
+
+# Dataset 7 (ryzjp, 8 class) mapping:
+map_ds7 = {
+    "backhaus-towel-clips": "locking_forceps",
+    "curved-mosquito-forceps": "locking_forceps",
+    "curved-tool-1": "locking_forceps",
+    "mayo-hegar-needle-holder": "locking_forceps",
+    "pituitary-ronguer-straight": "locking_forceps",
+    "sponge-holder-forceps": "locking_forceps",
+    "straight-mosquito-forceps": "locking_forceps",
+    "straight-tool-1": "locking_forceps",
+}
+
+# Dataset 8 (northeastern, 15 class) mapping:
+map_ds8 = {
+    "Iris": "scissors",
+    "Needle": None,
+    "Army_navy": None,
+    "Bulldog": None,
+    "Castroviejo": None,
+    "Forceps": None, #includes both locking and thumb forceps
+    "Frazier": None,
+    "Hemostat": "locking_forceps",
+    "Mayo_metz": "scissors",
+    "Potts": "scissors",
+    "Richardson": None,
+    "Scalpel": None,
+    "Towel_clip": "locking_forceps",
+    "Weitlaner": None,
+    "Yankauer": None,
+}
+
+# Dataset 9 (madmudul, 8 class) mapping:
+map_ds9 = {
+    "Allis Tissue Forceps": "locking_forceps",
+    "Curved Artery Forceps": "locking_forceps",
+    "Curved Mayo Scissor": "scissors",
+    "Needle Holder": "locking_forceps",
+    "Scalpel": "bp_handle",
+    "Straight Artery Forceps": "locking_forceps",
+    "Straight Dissection Clamp": "thumb_forceps",
+    "Straight Mayo Scissor": "scissors",
+}
+
+# Dataset 10, (prakasit, 17 class mapping):
+map_ds10 = {
+    "Scissors": "scissors",
+    "Allis Tissue Forceps": "locking_forceps",
+    "Army_navy": None,
+    "Babcock Tissue Forceps": "locking_forceps",
+    "Curved Artery Forceps": "locking_forceps",
+    "Curved Mayo Scissor": "scissors",
+    "gauze": None,
+    "Mayo Metzenbum Scissors": "scissors",
+    "Needle Holder": "locking_forceps",
+    "Non-Toothed Forceps": "thumb_forceps",
+    "Right Ankle": None,
+    "Scalpel": "bp_handle",
+    "Sponge holding forceps": "locking_forceps",
+    "Straight Arterial Clamp": "locking_forceps",
+    "Straight Mayo Scissor": "scissors",
+    "Toothed Forceps": "thumb_forceps",
+    "Towel clip": "locking_forceps",
+}
+
+# Dataset 11, emma's labels
+map_ds11 = {
+    "bp-handle": "bp_handle",
+    "locking-forcep": "locking_forceps",
+    "scissors": "scissors",
+    "0": None, # this dataset has an extra class
+    "thumb-forcep": "thumb_forceps",
+}
+
+# counts1 = relabel_yolo_dataset(
+#     src_root=Path(path1),
+#     dst_root=Path("d1-unifyclass"),
+#     master_names=master_names,
+#     src_name_to_master=map_ds1,
+# )
+
+# unified_path1 = Path("d1-unifyclass")
+# counts2 = relabel_yolo_dataset(
+#     src_root=Path(path2),
+#     dst_root=Path("d2-unifyclass"),
+#     master_names=master_names,
+#     src_name_to_master=map_ds2,
+#     holdout_root=Path("d2-holdout-overlapping"),
+# )
+# unified_path2 = Path("d2-unifyclass")
+
+DATASETS = {
+    1:  (path1,  map_ds1),
+    2:  (path2,  map_ds2),
+    3:  (path3,  map_ds3),
+    4:  (path4,  map_ds4),
+    5:  (path5,  map_ds5),
+    6:  (path6,  map_ds6),
+    7:  (path7,  map_ds7),
+    8:  (path8,  map_ds8),
+    9:  (path9,  map_ds9),
+    10: (path10, map_ds10),
+    11: (path11, map_ds11),
+}
+
+counts = {}
+unified_paths = {}
+
+for i, (src, mapping) in DATASETS.items():
+    dst = Path(f"d{i}-unifyclass")
+    has_holdout = any(v is None for v in mapping.values())
+    holdout = Path(f"d{i}-holdout") if has_holdout else None
+
+    counts[i] = relabel_yolo_dataset(
+        src_root=Path(src),
+        dst_root=dst,
+        master_names=master_names,
+        src_name_to_master=mapping,
+        holdout_root=holdout,
+    )
+    unified_paths[i] = dst
 
 from pathlib import Path
 import shutil, yaml, random
 from collections import Counter
 
 # --- Configuration ---
-DS1 = Path(path1)
-DS2 = Path(path2)
-OUT = Path("d1d2_stratified")
+# unified_paths comes from the relabeling loop: {1: Path("d1-unifyclass"), 2: ..., ...}
+DATASETS_UNIFIED = [(Path(p), f"d{i}") for i, p in unified_paths.items()]
+OUT = Path("combined_all_stratified")
 
 if OUT.exists():
     shutil.rmtree(OUT)
-ratios = {"train": 0.70, "valid": 0.15, "test": 0.15}
+ratios = {"train": 0.75, "valid": 0.15, "test": 0.10}
 
 def load_yaml(p: Path):
     with open(p, "r") as f:
         return yaml.safe_load(f)
 
-cfg1 = load_yaml(DS1 / "data.yaml")
-master_names = cfg1["names"]
+# Use the first dataset's class list, and check every dataset agrees
+master_names = load_yaml(DATASETS_UNIFIED[0][0] / "data.yaml")["names"]
+for ds_path, prefix in DATASETS_UNIFIED:
+    names = load_yaml(ds_path / "data.yaml")["names"]
+    assert names == master_names, f"{prefix} class list differs: {names}"
 
 # --- 1. Collect all data ---
 print("▶ Gathering all images and parsing labels...")
 samples = []
 class_totals = Counter()
 
-for ds_path, prefix in [(DS1, "d1"), (DS2, "d2")]:
+for ds_path, prefix in DATASETS_UNIFIED:
     for split in ["train", "valid", "test"]:
         img_dir = ds_path / split / "images"
         lbl_dir = ds_path / split / "labels"
@@ -323,7 +582,7 @@ print(f"Total images found: {len(samples)}")
 print(f"Total instances per class: {dict(class_totals)}")
 
 # --- 2. Stratified Allocation (Greedy Algorithm) ---
-print("\n▶ Calculating 70/15/15 stratified splits...")
+print("\n▶ Calculating stratified splits...")
 
 # Sort samples so images containing the *rarest* classes are distributed first
 def rarity_weight(sample):
@@ -429,9 +688,6 @@ for c_idx, c_name in enumerate(master_names):
         print(f"  - {split}: {actual} ({pct:.1f}%) [Target: {target:.1f}]")
 
 
-
-
-
 # IMAGE AUGMENTATION
 # augment only the training split
 # If needed:
@@ -444,8 +700,8 @@ import random
 import numpy as np
 import albumentations as A
 
-SRC = Path("d1d2_stratified")
-DST = Path("d1d2_aug_train_only")
+SRC = Path("combined_all_stratified")
+DST = Path("combined_all_aug_train_only")
 
 CLASS_NAMES = [
     "scissors",
@@ -454,7 +710,7 @@ CLASS_NAMES = [
     "thumb_forceps",
 ]
 
-AUGS_PER_IMAGE = 2
+AUGS_PER_IMAGE = 1
 random.seed(42)
 np.random.seed(42)
 
@@ -631,6 +887,7 @@ print(f"New dataset: {DST}")
 
 
 
+
 # HYPERPARAMETER TUNING
 
 # from ultralytics import YOLO
@@ -695,10 +952,10 @@ print(f"New dataset: {DST}")
 final_model = YOLO("yolo26s.pt")
 
 final_model.train(
-    data="d1d2_aug_train_only/data.yaml",
-    epochs=50,
+    data="../combined_all_aug_train_only/data.yaml",
+    epochs=100,
     project="runs/detect",
-    name="freeze21_new_classes",
-    freeze = 21
+    name="expanded_dataset_10_01", # change
+    freeze = 0,
 )
 
